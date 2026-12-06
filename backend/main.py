@@ -42,7 +42,7 @@ Ações válidas para "acao": "FILTRAR_GOL", "FILTRAR_LATAM", "FILTRAR_AZU", "MO
 Exemplo: {"resposta": "Aqui estão os voos da GOL, senhor.", "acao": "FILTRAR_GOL"}
 """
 
-# ============ PLANO B: DADOS DE FALLBACK (Se a OpenSky falhar) ============
+# ============ PLANO B: DADOS DE FALLBACK ============
 _FALLBACK_FLIGHTS = [
     {"icao24": "a1b2c3", "callsign": "GLO1295", "latitude": -23.5505, "longitude": -46.6333, "altitude_m": 11000, "velocidade_ms": 250, "heading": 45, "companhia_aerea": {"nome": "GOL", "icao": "GLO"}},
     {"icao24": "d4e5f6", "callsign": "TAM3320", "latitude": -22.9068, "longitude": -43.1729, "altitude_m": 10500, "velocidade_ms": 240, "heading": 120, "companhia_aerea": {"nome": "LATAM", "icao": "TAM"}},
@@ -66,6 +66,19 @@ _FALLBACK_FLIGHTS = [
     {"icao24": "g4h5i6", "callsign": "SWR1700", "latitude": 47.3769, "longitude": 8.5417, "altitude_m": 10400, "velocidade_ms": 240, "heading": 90, "companhia_aerea": {"nome": "Swiss", "icao": "SWR"}}
 ]
 
+_FALLBACK_SATELLITES = [
+    {"nome": "ISS (ZARYA)", "norad_id": 25544, "latitude": -15.5, "longitude": -47.2, "altitude_km": 420.0},
+    {"nome": "CSS (TIANHE)", "norad_id": 48274, "latitude": 25.2, "longitude": -50.1, "altitude_km": 390.0},
+    {"nome": "HUBBLE", "norad_id": 20580, "latitude": 28.5, "longitude": -80.6, "altitude_km": 540.0},
+    {"nome": "STARLINK-1007", "norad_id": 44713, "latitude": 45.1, "longitude": -120.5, "altitude_km": 550.0},
+    {"nome": "STARLINK-1008", "norad_id": 44714, "latitude": -35.2, "longitude": 150.3, "altitude_km": 550.0},
+    {"nome": "STARLINK-1012", "norad_id": 44716, "latitude": 10.0, "longitude": -10.0, "altitude_km": 550.0},
+    {"nome": "GPS BIIR-2", "norad_id": 24876, "latitude": 55.0, "longitude": 10.0, "altitude_km": 20180.0},
+    {"nome": "NOAA 19", "norad_id": 33591, "latitude": -20.0, "longitude": 80.0, "altitude_km": 850.0},
+    {"nome": "TERRA", "norad_id": 25994, "latitude": 15.0, "longitude": 45.0, "altitude_km": 705.0},
+    {"nome": "AQUA", "norad_id": 27424, "latitude": -30.0, "longitude": -60.0, "altitude_km": 705.0}
+]
+
 class VisionRequest(BaseModel):
     pergunta: str
     contexto: str = ""
@@ -86,12 +99,15 @@ async def flights(limit: int = Query(100), brazil: bool = Query(False)):
         return dados
     except Exception as e:
         print(f"Aviso: OpenSky bloqueou. Usando Plano B. Erro: {e}")
-        # RETORNA OS 20 AVIÕES DE TESTE SE A OPENSKY FALHAR
         return {"voos": _FALLBACK_FLIGHTS[:limit]}
 
 @app.get("/satellites")
 async def satellites(grupo: str = Query("estacoes"), limit: int = Query(50)):
-    return await fetch_satellites(grupo=grupo, limit=limit)
+    try:
+        return await fetch_satellites(grupo=grupo, limit=limit)
+    except Exception as e:
+        print(f"Aviso: Celestrak falhou. Usando Plano B. Erro: {e}")
+        return {"satelites": _FALLBACK_SATELLITES[:limit]}
 
 @app.get("/earthquakes")
 async def earthquakes(periodo: str = Query("dia"), magnitude: str = Query("m25"), limit: int = Query(50)):
