@@ -5,9 +5,47 @@ import "./App.css";
 import IntroScreen from "./IntroScreen";
 import VisionChat from "./VisionChat";
 
-// LINK DO RENDER DO BACKEND CONFIGURADO AQUI
 const API_URL = "https://project-argus-api-ndd4.onrender.com";
 const REFRESH_MS = 900000;
+
+// PLANO B DO FRONTEND: Satélites fixos caso o backend caia
+const FALLBACK_SATELLITES = [
+  {
+    nome: "ISS (ZARYA)",
+    latitude: -15.5,
+    longitude: -47.2,
+    altitude_km: 420.0,
+  },
+  {
+    nome: "CSS (TIANHE)",
+    latitude: 25.2,
+    longitude: -50.1,
+    altitude_km: 390.0,
+  },
+  { nome: "HUBBLE", latitude: 28.5, longitude: -80.6, altitude_km: 540.0 },
+  {
+    nome: "STARLINK-1007",
+    latitude: 45.1,
+    longitude: -120.5,
+    altitude_km: 550.0,
+  },
+  {
+    nome: "STARLINK-1008",
+    latitude: -35.2,
+    longitude: 150.3,
+    altitude_km: 550.0,
+  },
+  {
+    nome: "STARLINK-1012",
+    latitude: 10.0,
+    longitude: -10.0,
+    altitude_km: 550.0,
+  },
+  { nome: "GPS BIIR-2", latitude: 55.0, longitude: 10.0, altitude_km: 20180.0 },
+  { nome: "NOAA 19", latitude: -20.0, longitude: 80.0, altitude_km: 850.0 },
+  { nome: "TERRA", latitude: 15.0, longitude: 45.0, altitude_km: 705.0 },
+  { nome: "AQUA", latitude: -30.0, longitude: -60.0, altitude_km: 705.0 },
+];
 
 function corPorCompanhia(companhia) {
   if (!companhia || !companhia.icao)
@@ -111,7 +149,6 @@ export default function App() {
 
   const processarComando = async (comando) => {
     if (!comando.trim()) return;
-
     setMessages((prev) => [...prev, { sender: "user", text: comando }]);
     const cmd = comando.toLowerCase().trim();
     setStatus("PROCESSANDO...");
@@ -144,12 +181,11 @@ export default function App() {
       if (!res.ok) throw new Error("Falha na API");
       const data = await res.json();
 
-      if (data.resposta) {
+      if (data.resposta)
         setMessages((prev) => [
           ...prev,
           { sender: "vision", text: data.resposta },
         ]);
-      }
 
       if (data.acao === "FILTRAR_GOL") filtrarVoos("GLO");
       else if (data.acao === "FILTRAR_LATAM") filtrarVoos("TAM");
@@ -363,48 +399,73 @@ export default function App() {
       setShowSatellites(false);
       return;
     }
+
+    setStatus("BUSCANDO SATÉLITES...");
+    viewerRef.current.camera.flyTo({
+      destination: Cesium.Cartesian3.fromDegrees(-50, 15, 25000000),
+      duration: 2,
+    });
+    ds.entities.removeAll();
+
+    let listaSatelites = [];
+
     try {
-      setStatus("BUSCANDO SATÉLITES...");
-      viewerRef.current.camera.flyTo({
-        destination: Cesium.Cartesian3.fromDegrees(-50, 15, 25000000),
-        duration: 2,
+      // Tenta buscar no Backend (com timeout de 8 segundos)
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+      const res = await fetch(`${API_URL}/satellites?grupo=estacoes&limit=50`, {
+        signal: controller.signal,
       });
-      const res = await fetch(`${API_URL}/satellites?grupo=estacoes&limit=50`);
+      clearTimeout(timeoutId);
+
+      if (!res.ok) throw new Error("API falhou");
       const data = await res.json();
-      ds.entities.removeAll();
-      data.satelites.forEach((sat) => {
-        const info = infoPorSatelite(sat.nome);
-        ds.entities.add({
-          name: sat.nome,
-          position: Cesium.Cartesian3.fromDegrees(
-            sat.longitude,
-            sat.latitude,
-            sat.altitude_km * 1000,
-          ),
-          point: {
-            pixelSize: 12,
-            color: info.cor,
-            outlineColor: Cesium.Color.BLACK,
-            outlineWidth: 2,
-            disableDepthTestDistance: Number.POSITIVE_INFINITY,
-          },
-          label: {
-            text: sat.nome,
-            font: "12px Inter",
-            fillColor: info.cor,
-            outlineColor: Cesium.Color.BLACK,
-            outlineWidth: 3,
-            style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-            pixelOffset: new Cesium.Cartesian2(0, -25),
-            disableDepthTestDistance: Number.POSITIVE_INFINITY,
-          },
-        });
-      });
-      setShowSatellites(true);
-      setStatus("ARGUS ONLINE");
+
+      if (data.satelites && data.satelites.length > 0) {
+        listaSatelites = data.satelites;
+      } else {
+        throw new Error("Lista vazia");
+      }
     } catch (e) {
-      setStatus("ERRO SATÉLITES");
+      console.log(
+        "Usando satélites locais (Plano B do Frontend) devido a erro no backend.",
+      );
+      listaSatelites = FALLBACK_SATELLITES; // <--- USA A LISTA LOCAL
     }
+
+    // Desenha os satélites no mapa
+    listaSatelites.forEach((sat) => {
+      const info = infoPorSatelite(sat.nome);
+      ds.entities.add({
+        name: sat.nome,
+        position: Cesium.Cartesian3.fromDegrees(
+          sat.longitude,
+          sat.latitude,
+          sat.altitude_km * 1000,
+        ),
+        point: {
+          pixelSize: 12,
+          color: info.cor,
+          outlineColor: Cesium.Color.BLACK,
+          outlineWidth: 2,
+          disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        },
+        label: {
+          text: sat.nome,
+          font: "12px Inter",
+          fillColor: info.cor,
+          outlineColor: Cesium.Color.BLACK,
+          outlineWidth: 3,
+          style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+          pixelOffset: new Cesium.Cartesian2(0, -25),
+          disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        },
+      });
+    });
+
+    setShowSatellites(true);
+    setStatus("ARGUS ONLINE");
   };
 
   const toggleEarthquakes = async () => {
