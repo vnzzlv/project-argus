@@ -5,12 +5,8 @@ import "./App.css";
 import IntroScreen from "./IntroScreen";
 import VisionChat from "./VisionChat";
 
-const isLocal =
-  window.location.hostname === "localhost" ||
-  window.location.hostname === "127.0.0.1";
-const API_URL = isLocal
-  ? "http://127.0.0.1:8000"
-  : `http://${window.location.hostname}:8080`;
+// LINK DO NGROK DO BACKEND CONFIGURADO AQUI
+const API_URL = "https://slackness-skipper-tucking.ngrok-free.dev";
 const REFRESH_MS = 900000;
 
 function corPorCompanhia(companhia) {
@@ -190,8 +186,8 @@ export default function App() {
       sceneModePicker: false,
       navigationHelpButton: false,
       fullscreenButton: false,
-      infoBox: false, // REMOVE A CAIXA DE MENSAGEM DO AVIÃO
-      selectionIndicator: false, // REMOVE O QUADRADO VERDE DE SELEÇÃO
+      infoBox: false,
+      selectionIndicator: false,
       skyBox: false,
       skyAtmosphere: new Cesium.SkyAtmosphere(),
     });
@@ -238,7 +234,6 @@ export default function App() {
     const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
     handler.setInputAction((click) => {
       const picked = viewer.scene.pick(click.position);
-      // Agora ele dá zoom no avião sem abrir o popup
       if (Cesium.defined(picked) && picked.id)
         viewer.flyTo(picked.id, {
           duration: 2,
@@ -312,7 +307,6 @@ export default function App() {
             colorBlendMode: Cesium.ColorBlendMode.MIX,
             colorBlendAmount: 0.8,
           },
-          // A descrição foi mantida, mas não vai mais aparecer na tela por causa do infoBox: false
           description: `Voo ${v.callsign}`,
         });
 
