@@ -5,8 +5,8 @@ import "./App.css";
 import IntroScreen from "./IntroScreen";
 import VisionChat from "./VisionChat";
 
-// LINK DO NGROK DO BACKEND CONFIGURADO AQUI
-const API_URL = "https://slackness-skipper-tucking.ngrok-free.dev";
+// LINK DO RENDER DO BACKEND CONFIGURADO AQUI
+const API_URL = "https://project-argus-api-ndd4.onrender.com";
 const REFRESH_MS = 900000;
 
 function corPorCompanhia(companhia) {
