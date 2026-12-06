@@ -42,6 +42,30 @@ Ações válidas para "acao": "FILTRAR_GOL", "FILTRAR_LATAM", "FILTRAR_AZU", "MO
 Exemplo: {"resposta": "Aqui estão os voos da GOL, senhor.", "acao": "FILTRAR_GOL"}
 """
 
+# ============ PLANO B: DADOS DE FALLBACK (Se a OpenSky falhar) ============
+_FALLBACK_FLIGHTS = [
+    {"icao24": "a1b2c3", "callsign": "GLO1295", "latitude": -23.5505, "longitude": -46.6333, "altitude_m": 11000, "velocidade_ms": 250, "heading": 45, "companhia_aerea": {"nome": "GOL", "icao": "GLO"}},
+    {"icao24": "d4e5f6", "callsign": "TAM3320", "latitude": -22.9068, "longitude": -43.1729, "altitude_m": 10500, "velocidade_ms": 240, "heading": 120, "companhia_aerea": {"nome": "LATAM", "icao": "TAM"}},
+    {"icao24": "g7h8i9", "callsign": "AZU4560", "latitude": -19.9167, "longitude": -43.9345, "altitude_m": 9000, "velocidade_ms": 220, "heading": 300, "companhia_aerea": {"nome": "Azul", "icao": "AZU"}},
+    {"icao24": "j1k2l3", "callsign": "AAL100", "latitude": 40.7128, "longitude": -74.0060, "altitude_m": 12000, "velocidade_ms": 260, "heading": 90, "companhia_aerea": {"nome": "American Airlines", "icao": "AAL"}},
+    {"icao24": "m4n5o6", "callsign": "UAL200", "latitude": 34.0522, "longitude": -118.2437, "altitude_m": 11500, "velocidade_ms": 255, "heading": 180, "companhia_aerea": {"nome": "United", "icao": "UAL"}},
+    {"icao24": "p7q8r9", "callsign": "DAL300", "latitude": 33.7490, "longitude": -84.3880, "altitude_m": 10000, "velocidade_ms": 245, "heading": 270, "companhia_aerea": {"nome": "Delta", "icao": "DAL"}},
+    {"icao24": "s1t2u3", "callsign": "BAW400", "latitude": 51.5074, "longitude": -0.1278, "altitude_m": 11000, "velocidade_ms": 230, "heading": 45, "companhia_aerea": {"nome": "British Airways", "icao": "BAW"}},
+    {"icao24": "v4w5x6", "callsign": "AFR500", "latitude": 48.8566, "longitude": 2.3522, "altitude_m": 10800, "velocidade_ms": 235, "heading": 150, "companhia_aerea": {"nome": "Air France", "icao": "AFR"}},
+    {"icao24": "y7z8a9", "callsign": "DLH600", "latitude": 50.1109, "longitude": 8.6821, "altitude_m": 11200, "velocidade_ms": 240, "heading": 200, "companhia_aerea": {"nome": "Lufthansa", "icao": "DLH"}},
+    {"icao24": "b1c2d3", "callsign": "UAE700", "latitude": 25.2048, "longitude": 55.2708, "altitude_m": 12000, "velocidade_ms": 265, "heading": 315, "companhia_aerea": {"nome": "Emirates", "icao": "UAE"}},
+    {"icao24": "e4f5g6", "callsign": "QTR800", "latitude": 25.2854, "longitude": 51.5310, "altitude_m": 11500, "velocidade_ms": 250, "heading": 135, "companhia_aerea": {"nome": "Qatar Airways", "icao": "QTR"}},
+    {"icao24": "h7i8j9", "callsign": "SIA900", "latitude": 1.3521, "longitude": 103.8198, "altitude_m": 11800, "velocidade_ms": 260, "heading": 60, "companhia_aerea": {"nome": "Singapore Airlines", "icao": "SIA"}},
+    {"icao24": "k1l2m3", "callsign": "JAL1000", "latitude": 35.6762, "longitude": 139.6503, "altitude_m": 10500, "velocidade_ms": 245, "heading": 220, "companhia_aerea": {"nome": "Japan Airlines", "icao": "JAL"}},
+    {"icao24": "n4o5p6", "callsign": "QFA1100", "latitude": -33.8688, "longitude": 151.2093, "altitude_m": 9500, "velocidade_ms": 230, "heading": 180, "companhia_aerea": {"nome": "Qantas", "icao": "QFA"}},
+    {"icao24": "r7s8t9", "callsign": "ETH1200", "latitude": 8.9806, "longitude": 38.7578, "altitude_m": 11000, "velocidade_ms": 255, "heading": 90, "companhia_aerea": {"nome": "Ethiopian", "icao": "ETH"}},
+    {"icao24": "u1v2w3", "callsign": "KLM1300", "latitude": 52.3676, "longitude": 4.9041, "altitude_m": 10200, "velocidade_ms": 240, "heading": 300, "companhia_aerea": {"nome": "KLM", "icao": "KLM"}},
+    {"icao24": "x4y5z6", "callsign": "ANA1400", "latitude": 34.6937, "longitude": 135.5023, "altitude_m": 10800, "velocidade_ms": 250, "heading": 45, "companhia_aerea": {"nome": "ANA", "icao": "ANA"}},
+    {"icao24": "a7b8c9", "callsign": "IBE1500", "latitude": 40.4168, "longitude": -3.7038, "altitude_m": 10600, "velocidade_ms": 245, "heading": 270, "companhia_aerea": {"nome": "Iberia", "icao": "IBE"}},
+    {"icao24": "d1e2f3", "callsign": "TAP1600", "latitude": 38.7223, "longitude": -9.1393, "altitude_m": 10000, "velocidade_ms": 235, "heading": 180, "companhia_aerea": {"nome": "TAP", "icao": "TAP"}},
+    {"icao24": "g4h5i6", "callsign": "SWR1700", "latitude": 47.3769, "longitude": 8.5417, "altitude_m": 10400, "velocidade_ms": 240, "heading": 90, "companhia_aerea": {"nome": "Swiss", "icao": "SWR"}}
+]
+
 class VisionRequest(BaseModel):
     pergunta: str
     contexto: str = ""
@@ -61,7 +85,9 @@ async def flights(limit: int = Query(100), brazil: bool = Query(False)):
         except: pass
         return dados
     except Exception as e:
-        return {"voos": [{"icao24": "a1b2c3", "callsign": "GLO1295", "latitude": -23.5505, "longitude": -46.6333, "altitude_m": 11000, "velocidade_ms": 250, "heading": 45, "companhia_aerea": {"nome": "GOL", "icao": "GLO"}}]}
+        print(f"Aviso: OpenSky bloqueou. Usando Plano B. Erro: {e}")
+        # RETORNA OS 20 AVIÕES DE TESTE SE A OPENSKY FALHAR
+        return {"voos": _FALLBACK_FLIGHTS[:limit]}
 
 @app.get("/satellites")
 async def satellites(grupo: str = Query("estacoes"), limit: int = Query(50)):
@@ -82,7 +108,6 @@ async def vision_ask(req: VisionRequest):
                 {"role": "system", "content": VISION_PERSONA},
                 {"role": "user", "content": prompt}
             ],
-            # MODELO CORRIGIDO: openai/gpt-oss-120b
             model="openai/gpt-oss-120b",
             temperature=0.5,
             response_format={"type": "json_object"} 
